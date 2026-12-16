@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Agent Chatbox</title>
+  <style>
+    :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#eef2ff;background:#0b1020}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#17213d 0,#0b1020 55%);display:flex;justify-content:center}
+    .app{width:min(900px,100%);height:100dvh;display:flex;flex-direction:column;padding:18px}
+    header{display:flex;align-items:center;gap:12px;padding:12px 4px 18px;border-bottom:1px solid #27314b}
+    .logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#7c5cff,#28c7a8);display:grid;place-items:center;font-size:21px;font-weight:800;color:#fff}
+    h1{font-size:17px;margin:0 0 3px}.sub{font-size:12px;color:#a6b0ca}
+    .status{margin-left:auto;display:flex;align-items:center;gap:7px;color:#b9c5df;font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:#e8b44b}
+    #messages{flex:1;overflow:auto;display:flex;flex-direction:column;gap:14px;padding:22px 2px}
+    .msg{max-width:min(78%,680px);padding:12px 15px;border-radius:17px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:14px}
+    .assistant{align-self:flex-start;background:#171f35;border:1px solid #283450;border-bottom-left-radius:5px}
+    .user{align-self:flex-end;background:#6854dc;color:white;border-bottom-right-radius:5px}
+    .hint{color:#aab5d0;font-size:13px;text-align:center;margin:auto;max-width:440px;line-height:1.7}
+    form{display:flex;align-items:flex-end;gap:10px;padding:12px;border:1px solid #2b3652;border-radius:20px;background:#11182b}
+    textarea{flex:1;resize:none;max-height:160px;min-height:44px;background:transparent;color:#f5f7ff;border:0;outline:0;font:inherit;font-size:14px;line-height:1.5;padding:10px 4px}
+    button{border:0;border-radius:13px;background:#7c68ff;color:white;font-weight:700;padding:12px 17px;cursor:pointer;min-height:44px}
+    button:disabled{opacity:.5;cursor:wait}.foot{font-size:11px;color:#8490ad;text-align:center;padding:10px 0 2px}
+    @media(max-width:600px){.app{padding:10px}.msg{max-width:90%}form{padding:8px}button{padding:10px 13px}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="logo">✦</div>
+      <div><h1>Agent Chatbox</h1><div class="sub">Your server-side AI agent</div></div>
+      <div class="status"><span class="dot" id="dot"></span><span id="status">Checking connection</span></div>
+    </header>
+    <section id="messages" aria-live="polite">
+      <div class="hint" id="welcome">Hey! Send a message to talk to your agent.<br>Once the backend adapter is configured, replies will appear here.</div>
+    </section>
+    <form id="form">
+      <textarea id="input" placeholder="Message your agent…" rows="1" maxlength="8000" aria-label="Message"></textarea>
+      <button id="send" type="submit">Send</button>
+    </form>
+    <div class="foot">Messages are sent to your configured server-side agent endpoint.</div>
+  </main>
+<script>
+  const messagesEl = document.querySelector("#messages");
+  const welcome = document.querySelector("#welcome");
+  const form = document.querySelector("#form");
+  const input = document.querySelector("#input");
+  const send = document.querySelector("#send");
+  const statusEl = document.querySelector("#status");
+  const dot = document.querySelector("#dot");
+  const history = [];
+
+  function addMessage(text, role) {
+    welcome?.remove();
+    const el = document.createElement("div");
+    el.className = `msg ${role}`;
+    el.textContent = text;
+    messagesEl.appendChild(el);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return el;
+  }
+  async function checkHealth() {
+    try {
+      const r = await fetch("/api/health");
+      const data = await r.json();
+      statusEl.textContent = data.configured ? "Endpoint configured" : "Setup required";
+      dot.style.background = data.configured ? "#28c7a8" : "#e8b44b";
+    } catch {
+      statusEl.textContent = "Server unavailable";
+      dot.style.background = "#ef6262";
+    }
+  }
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const message = input.value.trim();
+    if (!message || send.disabled) return;
+    addMessage(message, "user");
+    history.push({ role: "user", content: message });
+    input.value = "";
+    input.style.height = "auto";
+    send.disabled = true;
+    send.textContent = "…";
+    const pending = addMessage("Thinking…", "assistant");
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message, history })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Request failed.");
+      pending.textContent = data.reply;
+      history.push({ role: "assistant", content: data.reply });
+    } catch (error) {
+      pending.textContent = `Couldn't get a reply: ${error.message}`;
+    } finally {
+      send.disabled = false;
+      send.textContent = "Send";
+      input.focus();
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+  });
+  input.addEventListener("input", () => {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 160) + "px";
+  });
+  input.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
+  checkHealth();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "instabox-agent-chatbox",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lightweight web chat UI with a server-side adapter for an existing AI agent",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
