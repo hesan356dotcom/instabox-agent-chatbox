@@ -48,21 +48,4 @@ Expose port 3000 using InstaBox's HTTPS public port publishing. Keep Ollama port
 - This UI talks directly to Ollama; it does not automatically use tools, agent workflows, or permissions from a separate agent framework.
 
 cd /data/home/agent-chatbox
-python3 - <<'PY'
-from pathlib import Path
-
-p = Path("public/index.html")
-s = p.read_text()
-old = '''statusEl.textContent = data.configured ? "Endpoint configured" : "Setup required";
-      dot.style.background = data.configured ? "#28c7a8" : "#e8b44b";'''
-new = '''const configured = data.ollamaReachable && data.modelAvailable;
-      statusEl.textContent = configured ? "Model connected" : "Model unavailable";
-      dot.style.background = configured ? "#28c7a8" : "#e8b44b";'''
-
-if old not in s:
-    print("Expected lines not found; file unchanged.")
-else:
-    p.write_text(s.replace(old, new, 1))
-    print("Chat status indicator fixed.")
-PY
-
+node --env-file=.env -e "console.log({username:process.env.CHAT_USERNAME, passwordSet:!!process.env.CHAT_PASSWORD, model:process.env.OLLAMA_MODEL, url:process.env.OLLAMA_URL})"
