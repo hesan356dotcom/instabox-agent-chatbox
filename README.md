@@ -46,3 +46,9 @@ Expose port 3000 using InstaBox's HTTPS public port publishing. Keep Ollama port
 - Basic Auth is simple protection, not multi-user account management. Anyone with the credentials can access the chat.
 - Chat history is held in browser memory and is not saved by this app.
 - This UI talks directly to Ollama; it does not automatically use tools, agent workflows, or permissions from a separate agent framework.
+
+
+cd /data/home/agent-chatbox
+grep -n -i -E 'setup|required|mohsenchat|WlKZzbQUCx23mZpyV9MFlUC4d9YSuJXX' server.js public/index.html
+
+
