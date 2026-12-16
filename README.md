@@ -47,8 +47,22 @@ Expose port 3000 using InstaBox's HTTPS public port publishing. Keep Ollama port
 - Chat history is held in browser memory and is not saved by this app.
 - This UI talks directly to Ollama; it does not automatically use tools, agent workflows, or permissions from a separate agent framework.
 
-
 cd /data/home/agent-chatbox
-grep -n -i -E 'setup|required|mohsenchat|WlKZzbQUCx23mZpyV9MFlUC4d9YSuJXX' server.js public/index.html
+python3 - <<'PY'
+from pathlib import Path
 
+p = Path("public/index.html")
+s = p.read_text()
+old = '''statusEl.textContent = data.configured ? "Endpoint configured" : "Setup required";
+      dot.style.background = data.configured ? "#28c7a8" : "#e8b44b";'''
+new = '''const configured = data.ollamaReachable && data.modelAvailable;
+      statusEl.textContent = configured ? "Model connected" : "Model unavailable";
+      dot.style.background = configured ? "#28c7a8" : "#e8b44b";'''
+
+if old not in s:
+    print("Expected lines not found; file unchanged.")
+else:
+    p.write_text(s.replace(old, new, 1))
+    print("Chat status indicator fixed.")
+PY
 
